@@ -1,0 +1,16 @@
+{
+  "name": "wheel2026",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "check": "tsc --noEmit && biome check src tests build.mjs && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "esbuild": "^0.27.7",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

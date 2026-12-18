@@ -5,6 +5,7 @@ import { runSeries } from "../src/series";
 const request = vi.fn<typeof fetch>();
 const panel = {
 	status: vi.fn(),
+	progress: vi.fn(),
 	append: vi.fn(),
 	stopped: () => false,
 	connected: () => true,
@@ -50,8 +51,13 @@ it("запрашивает актуальный ключ и выдерживае
 		credentials: "same-origin",
 		redirect: "error",
 	});
-	expect(panel.append).toHaveBeenLastCalledWith("Приз", "20");
-	expect(panel.status).toHaveBeenLastCalledWith("Готово. Подтверждено 2 из 2.");
+	expect(panel.append).toHaveBeenLastCalledWith("Приз", 20);
+	expect(panel.progress.mock.calls).toEqual([
+		[0, 2],
+		[1, 2],
+		[2, 2],
+	]);
+	expect(panel.status).not.toHaveBeenCalled();
 });
 it("учитывает ответ в полёте после остановки", async () => {
 	let stopped = false;
@@ -60,9 +66,8 @@ it("учитывает ответ в полёте после остановки"
 	stopped = true;
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
-	expect(panel.status).toHaveBeenLastCalledWith(
-		"Остановлено. Подтверждено 1 из 3.",
-	);
+	expect(panel.progress).toHaveBeenLastCalledWith(1, 3);
+	expect(panel.status).toHaveBeenLastCalledWith("Остановлено.");
 });
 it.each([
 	success(9),
@@ -105,4 +110,26 @@ it("прекращает серию при смене страницы", async (
 	await vi.advanceTimersByTimeAsync(1000);
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("после третьего приза показывает причину и только разрешённые поля", async () => {
+	const data = await success().json();
+	Object.assign(data.result.spinResponse, {
+		need_refresh: true,
+		enable_to_spin: false,
+		privateValue: "private",
+	});
+	request
+		.mockResolvedValueOnce(success())
+		.mockResolvedValueOnce(success())
+		.mockResolvedValueOnce(Response.json(data));
+	const series = runSeries(4, panel);
+	await vi.advanceTimersByTimeAsync(4000);
+	await series;
+	expect(request).toHaveBeenCalledTimes(3);
+	expect(panel.progress).toHaveBeenLastCalledWith(3, 4);
+	expect(panel.status).toHaveBeenCalledWith(
+		"Обновите страницу. Сервер запретил следующее вращение.",
+		`enable_to_spin: false\nneed_refresh: true\nwheelId: ${wheelId}\nspin_cost: 10\ncoins: 30`,
+	);
 });

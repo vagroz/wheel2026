@@ -33,9 +33,19 @@ function openPanel() {
     footer button:first-child{background:#5629ba;color:white;flex:1}
     header button{padding:2px 9px}
     p{margin:10px 0;color:#57516c;font-size:13px}
-    output{display:block;margin-top:12px}
-    ol{max-height:28vh;overflow:auto;padding-left:28px;margin:6px 0 0}
-    li{padding:4px;overflow-wrap:anywhere}
+    .balance{text-align:center;background:#f2edff;color:#49209e;padding:10px;border-radius:14px;margin-bottom:14px;font-size:13px}
+    strong{display:block;font:700 30px/1.2 system-ui;font-variant-numeric:tabular-nums}
+    output:not(:empty){display:block;text-align:center;margin-top:12px;font-weight:700;font-size:18px}
+    .notice:not(:empty){padding:10px;background:#fff3dc;color:#663e08;border-radius:10px;margin-top:10px}
+    summary{cursor:pointer;margin-top:6px;font-weight:600}
+    pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
+    .results{max-height:30vh;overflow:auto;margin-top:10px}
+    table{width:100%;border-spacing:0;font:inherit;color:inherit}
+    th,td{text-align:left;padding:5px 0;vertical-align:top;overflow-wrap:anywhere}
+    th{font-size:12px;color:#625b78;background:white;position:sticky;top:0}
+    th:last-child,td:last-child{width:44px;text-align:right;font-weight:700}
+    .bar{margin-top:5px;height:5px;background:#eeeaf6;border-radius:4px}
+    .bar div{height:100%;background:#7951db;border-radius:inherit}
     a{color:#572cb0}
   `,
 	);
@@ -44,6 +54,10 @@ function openPanel() {
 	const close = element("button", "×");
 	close.setAttribute("aria-label", "Закрыть");
 	header.append(close);
+	const balanceBox = element("div", "Баланс монет");
+	balanceBox.className = "balance";
+	const balance = element("strong", "—");
+	balanceBox.append(balance);
 	const label = element("label", "Число вращений");
 	const count = element("input");
 	count.type = "number";
@@ -65,8 +79,46 @@ function openPanel() {
 	stop.disabled = true;
 	footer.append(start, stop);
 	const status = element("output");
-	const log = element("ol");
-	section.append(header, label, cost, terms, footer, status, log);
+	const notice = element("div");
+	notice.setAttribute("role", "status");
+	const results = element("div");
+	results.className = "results";
+	const table = element("table");
+	const headings = table.createTHead().insertRow();
+	headings.append(element("th", "Призы"), element("th", "Кол."));
+	const rows = table.createTBody();
+	results.append(table);
+	results.hidden = true;
+	const prizes = new Map<string, number>();
+	function addPrize(name: string) {
+		prizes.set(name, (prizes.get(name) ?? 0) + 1);
+		const sorted = [...prizes].sort((a, b) => b[1] - a[1]);
+		const max = sorted[0][1];
+		rows.replaceChildren();
+		for (const [title, amount] of sorted) {
+			const row = rows.insertRow();
+			const cell = row.insertCell();
+			const track = element("div");
+			track.className = "bar";
+			const bar = element("div");
+			bar.style.width = `${(100 * amount) / max}%`;
+			track.append(bar);
+			cell.append(title, track);
+			row.insertCell().textContent = String(amount);
+		}
+		results.hidden = false;
+	}
+	section.append(
+		header,
+		balanceBox,
+		label,
+		cost,
+		terms,
+		footer,
+		status,
+		notice,
+		results,
+	);
 	root.append(style, section);
 	document.body.append(host);
 
@@ -86,8 +138,7 @@ function openPanel() {
 	stop.onclick = () => {
 		stopping = true;
 		stop.disabled = true;
-		status.textContent =
-			"Останавливаю. Уже отправленный запрос может завершиться.";
+		stop.textContent = "Остановка…";
 	};
 	start.onclick = async (event) => {
 		update();
@@ -95,20 +146,38 @@ function openPanel() {
 		stopping = false;
 		count.disabled = start.disabled = close.disabled = true;
 		stop.disabled = false;
-		log.replaceChildren();
+		prizes.clear();
+		results.hidden = true;
+		rows.replaceChildren();
+		notice.replaceChildren();
+		balance.textContent = "—";
 		try {
 			await runSeries(count.valueAsNumber, {
 				connected: () => host.isConnected,
 				stopped: () => stopping,
-				status: (message) => {
-					status.textContent = message;
+				progress: (done, total) => {
+					status.textContent = `${done} из ${total}`;
 				},
-				append: (reward, balance) => {
-					log.append(element("li", `${reward} · баланс ${balance}`));
-					log.scrollTop = log.scrollHeight;
+				status: (message, details) => {
+					const box = element("div", message);
+					box.className = "notice";
+					if (details) {
+						const disclosure = element("details");
+						disclosure.append(
+							element("summary", "Диагностика"),
+							element("pre", details),
+						);
+						box.append(disclosure);
+					}
+					notice.replaceChildren(box);
+				},
+				append: (reward, coins) => {
+					balance.textContent = coins?.toLocaleString("ru-RU") ?? "—";
+					addPrize(reward);
 				},
 			});
 		} finally {
+			stop.textContent = "Стоп";
 			count.disabled = close.disabled = false;
 			stop.disabled = true;
 			update();

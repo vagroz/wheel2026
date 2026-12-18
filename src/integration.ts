@@ -11,7 +11,21 @@ export function onWheel() {
 	return url === wheelUrl || url === `${wheelUrl}/`;
 }
 
-export class SpinError extends Error {}
+export class SpinError extends Error {
+	readonly details?: string;
+	constructor(message: string, details?: string) {
+		super(message);
+		this.details = details;
+	}
+}
+
+function describe(value: unknown) {
+	if (value === undefined) return "нет поля";
+	if (value === null) return "null";
+	if (typeof value === "boolean" || Number.isFinite(value))
+		return String(value);
+	return "неверный тип";
+}
 
 export async function spin() {
 	const sk = (window as Window & { state?: { user?: { sk?: unknown } } }).state
@@ -42,22 +56,58 @@ export async function spin() {
 		);
 	const result = (await response.json())?.result;
 	const answer = result?.spinResponse;
+	const enabled = answer?.enable_to_spin;
+	const refresh = answer?.need_refresh;
+	const cost = result?.wheelResponse?.spin_cost;
+	const coins = answer?.coins;
+	const id = result?.wheelId;
+	const details = [
+		`enable_to_spin: ${describe(enabled)}`,
+		`need_refresh: ${describe(refresh)}`,
+		`wheelId: ${typeof id === "string" ? (id === wheelId ? wheelId : "другое колесо") : describe(id)}`,
+		`spin_cost: ${describe(cost)}`,
+		`coins: ${describe(coins)}`,
+	].join("\n");
 	if (answer?.type !== "success")
-		throw new SpinError("Сервер не подтвердил вращение. Проверьте баланс");
-	const coins = answer.coins;
+		throw new SpinError(
+			"Сервер не подтвердил вращение. Проверьте баланс.",
+			details,
+		);
+	const reasons: string[] = [];
+	if (refresh !== false)
+		reasons.push(
+			refresh === true
+				? "Обновите страницу."
+				: "Не удалось проверить, нужно ли обновить страницу.",
+		);
+	if (enabled !== true)
+		reasons.push(
+			enabled === false
+				? "Сервер запретил следующее вращение."
+				: "Нет подтверждения, что можно продолжать.",
+		);
+	if (id !== wheelId)
+		reasons.push(
+			typeof id === "string"
+				? "Сменилось колесо."
+				: "Не удалось определить колесо.",
+		);
+	if (cost !== price)
+		reasons.push(
+			Number.isFinite(cost)
+				? `Цена изменилась с ${price} на ${cost}.`
+				: "Не удалось проверить цену.",
+		);
+	if (!Number.isFinite(coins)) reasons.push("Не удалось проверить баланс.");
+	else if (coins < price) reasons.push("Недостаточно монет.");
 	const reward = answer.reward?.title || answer.reward?.id;
 	return {
 		reward:
 			typeof reward === "string" || typeof reward === "number"
 				? String(reward)
-				: "Вращение подтверждено",
-		balance: Number.isFinite(coins) ? String(coins) : "неизвестен",
-		canContinue:
-			answer.enable_to_spin === true &&
-			answer.need_refresh === false &&
-			result.wheelId === wheelId &&
-			result.wheelResponse?.spin_cost === price &&
-			Number.isFinite(coins) &&
-			coins >= price,
+				: "Без названия",
+		balance: Number.isFinite(coins) ? (coins as number) : null,
+		reason: reasons.join(" "),
+		details,
 	};
 }

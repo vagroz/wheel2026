@@ -92,10 +92,9 @@ function openPanel() {
 	const prizes = new Map<string, number>();
 	function addPrize(name: string) {
 		prizes.set(name, (prizes.get(name) ?? 0) + 1);
-		const sorted = [...prizes].sort((a, b) => b[1] - a[1]);
-		const max = sorted[0][1];
+		const max = Math.max(...prizes.values());
 		rows.replaceChildren();
-		for (const [title, amount] of sorted) {
+		for (const [title, amount] of [...prizes].reverse()) {
 			const row = rows.insertRow();
 			const cell = row.insertCell();
 			const track = element("div");

@@ -1,6 +1,8 @@
 import { onWheel, price, readPageBalance, rulesUrl } from "./integration";
 import { runSeries } from "./series";
 
+declare const __VERSION__: string;
+
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
 	const node = document.createElement(tag);
 	node.textContent = text;
@@ -27,6 +29,7 @@ function openPanel() {
     section>*{flex:none}
     header,label,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
     header{font-size:18px;font-weight:700;margin-bottom:16px}
+    small{margin-right:auto;font-size:12px;color:#625b78;font-weight:400}
     input,button{font:inherit;border-radius:10px;padding:9px;border:0}
     input{width:85px;border:1px solid #bbb6ca}
     button{cursor:pointer;background:#eeeaf6;color:inherit;font-weight:600}
@@ -54,7 +57,7 @@ function openPanel() {
 	const header = element("header", "Серия вращений");
 	const close = element("button", "×");
 	close.setAttribute("aria-label", "Закрыть");
-	header.append(close);
+	header.append(element("small", `v${__VERSION__}`), close);
 	const balanceBox = element("div", "Баланс монет");
 	balanceBox.className = "balance";
 	let currentBalance = readPageBalance();

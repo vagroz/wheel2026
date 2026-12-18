@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#4a169c">
+	<title>Wheel2026 — для тех, кто любит крутить колесо</title>
+	<meta name="description" content="Бесплатная закладка для серий вращений. Выберите число вращений и следите за балансом и призами в одной панели.">
+	<link rel="icon" href="mark.svg">
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<header>
+		<img src="mark.svg" width="36" height="36" alt="">
+		<strong>Wheel2026</strong>
+		<span class="version">v{{version}}</span>
+		<button id="update">
+			<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M20 5v5h-5M4 19v-5h5M4.6 9a8 8 0 0 1 15.1.3M19.4 15a8 8 0 0 1-15.1-.3"/>
+			</svg>
+			Как обновить
+		</button>
+	</header>
+	<main>
+		<section class="hero">
+			<div class="intro">
+				<h1>Для тех, кто любит<br>крутить колесо</h1>
+				<p>Задайте число вращений, а&nbsp;закладка покажет, сколько монет осталось и&nbsp;какие призы выпали.</p>
+				<div class="install">
+					<a id="bookmark" href="{{bookmark}}" draggable="true" aria-describedby="hint">
+						<svg width="24" height="26" viewBox="0 0 24 26" fill="currentColor" aria-hidden="true">
+							<path d="M3 5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v18a1 1 0 0 1-1.6.8L12 18.5l-7.4 5.3A1 1 0 0 1 3 23Z"/>
+						</svg>Wheel2026
+						<svg class="grip" width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.5" aria-hidden="true">
+							<path d="M2 3h0m0 7h0m0 7h0M10 3h0m0 7h0m0 7h0"/>
+						</svg>
+					</a>
+					<svg class="arrow" width="63" height="36" viewBox="0 0 63 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M60 7C52 29 24 36 4 14m.5 14L3 13l15 1"/>
+					</svg>
+					<span id="hint">Перетащите на&nbsp;панель закладок</span>
+				</div>
+				<p class="mobile">Для установки откройте эту страницу на&nbsp;компьютере.</p>
+			</div>
+			<img class="wheel" src="wheel.svg" width="560" height="520" alt="">
+		</section>
+		<ol aria-label="Как установить и запустить закладку">
+			<li>
+				<h2>Покажите панель закладок</h2>
+				<p>Если она скрыта, нажмите <kbd>Ctrl+Shift+B</kbd> или включите её в&nbsp;меню браузера.</p>
+			</li>
+			<li>
+				<h2>Перетащите кнопку</h2>
+				<p>Зажмите кнопку Wheel2026 мышью и&nbsp;перетащите её на&nbsp;панель закладок.</p>
+			</li>
+			<li>
+				<h2>Откройте <a href="{{wheelUrl}}" target="_blank" rel="noopener noreferrer">страницу колеса<svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a></h2>
+				<p>Нажмите закладку и&nbsp;выберите число вращений. Проверьте цену перед запуском. Вращения расходуют монеты.</p>
+			</li>
+		</ol>
+	</main>
+	<dialog aria-labelledby="title">
+		<form method="dialog"><button aria-label="Закрыть">×</button></form>
+		<h2 id="title"></h2>
+		<p id="message"></p>
+	</dialog>
+	<script>
+		const dialog = document.querySelector("dialog");
+		function explain(title, message) {
+			document.querySelector("#title").textContent = title;
+			document.querySelector("#message").textContent = message;
+			dialog.showModal();
+		}
+		document.querySelector("#update").onclick = () => {
+			explain("Как обновить закладку", "Текущая версия — {{version}}. Удалите старую закладку Wheel2026 и перетащите кнопку с этой страницы на панель закладок компьютера. Чтобы открыть новую версию, закройте прежнюю панель вращений и нажмите новую закладку на странице колеса.");
+		};
+		document.querySelector("#bookmark").onclick = (event) => {
+			event.preventDefault();
+			explain("Перетащите кнопку", "Зажмите Wheel2026 левой кнопкой мыши и перетащите на панель закладок под адресной строкой. Нажмите сохранённую закладку на странице колеса.");
+		};
+	</script>
+</body>
+</html>

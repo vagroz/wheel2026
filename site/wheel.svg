@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520">
+	<defs>
+		<linearGradient id="rim" x2=".28" y2="1">
+			<stop stop-color="#fff"/><stop offset=".25" stop-color="#faedff"/>
+			<stop offset=".65" stop-color="#cdadff"/><stop offset="1" stop-color="#9462ef"/>
+		</linearGradient>
+		<linearGradient id="edge">
+			<stop stop-color="#471492"/><stop offset=".18" stop-color="#9152ee"/>
+			<stop offset=".7" stop-color="#5720bc"/><stop offset="1" stop-color="#35127f"/>
+		</linearGradient>
+		<linearGradient id="gold" x2=".32" y2="1">
+			<stop stop-color="#fff9b3"/><stop offset=".4" stop-color="#ffdc56"/>
+			<stop offset="1" stop-color="#ff9417"/>
+		</linearGradient>
+		<linearGradient id="pink" x2="0" y2="1">
+			<stop stop-color="#ff89d8"/><stop offset="1" stop-color="#ee319a"/>
+		</linearGradient>
+		<linearGradient id="lilac" x2="0" y2="1">
+			<stop stop-color="#be96ff"/><stop offset="1" stop-color="#8551e7"/>
+		</linearGradient>
+		<linearGradient id="purple" x2="0" y2="1">
+			<stop stop-color="#873cef"/><stop offset="1" stop-color="#5612b5"/>
+		</linearGradient>
+		<radialGradient id="shade">
+			<stop offset=".74" stop-color="#43089c" stop-opacity="0"/>
+			<stop offset="1" stop-color="#37036f" stop-opacity=".33"/>
+		</radialGradient>
+		<filter id="shadow" x="-60%" y="-60%" width="220%" height="230%">
+			<feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#3d0a76" flood-opacity=".5"/>
+		</filter>
+		<filter id="blur" x="-40%" y="-300%" width="180%" height="700%"><feGaussianBlur stdDeviation="10"/></filter>
+		<path id="ray" d="M-5-198 -2-256 4-198M8-198 18-236 14-198"/>
+		<path id="spark" d="M0-24Q3-3 19 0 3 3 0 24-3 3-19 0-3-3 0-24Z"/>
+		<path id="star" d="M-4-25Q0-32 4-25L11-12 26-9Q34-8 28-2L17 9 19 24Q20 31 13 27L0 21-13 27Q-20 31-19 24L-17 9-28-2Q-34-8-26-9L-11-12Z"/>
+		<g id="prize">
+			<use href="#star" y="4" fill="#ed7816"/>
+			<use href="#star" fill="url(#gold)" stroke="#ffed86" stroke-width="2"/>
+			<path d="M-20-5-9-7-3-18" fill="none" stroke="#fffacc" stroke-width="4" stroke-linecap="round"/>
+		</g>
+		<g id="gift">
+			<path d="M0-10C-42-10-12-47 0-10 12-47 42-10 0-10" fill="none" stroke="#fff" stroke-width="6"/>
+			<rect x="-24" y="-6" width="48" height="33" rx="5" fill="#f3e8ff"/>
+			<rect x="-24" y="-6" width="48" height="8" fill="#c6a9fb"/>
+			<rect x="-28" y="-13" width="56" height="13" rx="4" fill="#fff"/>
+			<path d="M-5-13H5V27H-5Z" fill="url(#gold)"/>
+		</g>
+		<g id="gem">
+			<path d="M-31-8-16-24H16L31-8 0 26Z" fill="#fff"/>
+			<path d="M-31-8H31L0 26Z" fill="#d2bdff"/>
+			<path d="M-13-8 0-24 13-8 0 26Z" fill="#f7efff"/>
+			<path d="M-31-8-16-24-13-8M31-8 16-24 13-8" fill="#e7d9ff"/>
+		</g>
+		<path id="segment" d="M0 0-69.7-166.9A181 181 0 0 1 69.7-166.9Z"/>
+		<g id="half">
+			<use href="#segment" fill="url(#pink)"/>
+			<use href="#segment" transform="rotate(45)" fill="url(#purple)"/>
+			<use href="#segment" transform="rotate(90)" fill="url(#lilac)"/>
+			<use href="#segment" transform="rotate(135)" fill="url(#purple)"/>
+			<use href="#gift" y="-121"/>
+			<use href="#prize" transform="rotate(45) translate(0 -121)"/>
+			<use href="#gem" transform="rotate(90) translate(0 -121)"/>
+			<use href="#prize" transform="rotate(135) translate(0 -121)"/>
+		</g>
+		<g id="bulb">
+			<circle cy="-195" r="7" fill="#8a56da"/>
+			<circle cy="-196" r="6" fill="url(#gold)" stroke="#fff6bd" stroke-width="2"/>
+		</g>
+		<g id="quarter">
+			<use href="#bulb"/><use href="#bulb" transform="rotate(22.5)"/>
+			<use href="#bulb" transform="rotate(45)"/><use href="#bulb" transform="rotate(67.5)"/>
+		</g>
+	</defs>
+	<ellipse cx="288" cy="484" rx="146" ry="12" filter="url(#blur)" fill="#370775" opacity=".48"/>
+	<g transform="translate(280 256) rotate(12)">
+		<g fill="white" opacity=".25">
+			<use href="#ray" transform="rotate(-83)"/><use href="#ray" transform="rotate(-54)"/>
+			<use href="#ray" transform="rotate(-37)"/><use href="#ray" transform="rotate(30)"/>
+			<use href="#ray" transform="rotate(67)"/><use href="#ray" transform="rotate(91)"/>
+			<use href="#ray" transform="rotate(121)"/><use href="#ray" transform="rotate(224)"/>
+			<use href="#ray" transform="rotate(243)"/>
+		</g>
+		<circle cy="13" r="211" fill="url(#edge)" filter="url(#shadow)"/>
+		<circle r="211" fill="url(#rim)" stroke="#e8ceff" stroke-width="2"/>
+		<circle r="204" fill="none" stroke="#fff" opacity=".58" stroke-width="2"/>
+		<circle r="185" fill="#6220b0" stroke="#f8eaff" stroke-width="3"/>
+		<use href="#half"/><use href="#half" transform="rotate(180)"/>
+		<circle r="181" fill="url(#shade)"/>
+		<use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+		<use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+		<g filter="url(#shadow)">
+			<circle cy="5" r="54" fill="#c76a11"/>
+			<circle r="54" fill="url(#gold)" stroke="#fff2a1" stroke-width="3"/>
+			<circle r="41" fill="url(#purple)" stroke="#fa9a16" stroke-width="4"/>
+			<use href="#prize" transform="translate(0 -2) scale(.9)"/>
+		</g>
+		<g filter="url(#shadow)">
+			<path id="pointer" d="M-34-197a34 34 0 1 1 68 0Q34-183 7-148Q0-139-7-148Q-34-183-34-197Z" fill="url(#gold)" stroke="#fff3a2" stroke-width="3"/>
+			<circle cy="-199" r="16" fill="#e88319"/>
+			<circle cy="-197" r="14" fill="#fff8d5"/>
+		</g>
+	</g>
+	<use href="#spark" transform="translate(90 70) scale(1.05)" fill="white"/>
+	<use href="#spark" transform="translate(509 325) scale(1.1)" fill="#fff"/>
+	<use href="#spark" transform="translate(487 344) scale(.46)" fill="#fff"/>
+	<use href="#spark" transform="translate(405 55) scale(.5)" fill="#fff"/>
+	<use href="#prize" transform="translate(66 371) rotate(-17) scale(.88)"/>
+	<use href="#prize" transform="translate(486 105) rotate(18) scale(.65)"/>
+	<path d="M27 184q12-9 22-4l-2 12q-10-5-20 4Z" fill="#ff86dc"/>
+	<path d="M428 452q14-5 18-20l11 6q-4 15-18 20Z" fill="#ff87d8"/>
+	<path d="M519 217l12-9 7 11-13 7Z" fill="#ffdb4f"/>
+	<circle cx="142" cy="43" r="5" fill="#ffda64"/>
+	<circle cx="122" cy="442" r="5" fill="#dec2ff"/>
+</svg>

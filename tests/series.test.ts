@@ -133,3 +133,55 @@ it("после третьего приза показывает причину �
 		`enable_to_spin: false\nneed_refresh: true\nwheelId: ${wheelId}\nspin_cost: 10\ncoins: 30`,
 	);
 });
+
+it("продолжает серию после третьего приза без need_refresh", async () => {
+	const data = await success().json();
+	delete data.result.spinResponse.need_refresh;
+	request
+		.mockResolvedValueOnce(success(50))
+		.mockResolvedValueOnce(success(40))
+		.mockResolvedValueOnce(Response.json(data))
+		.mockResolvedValueOnce(success(20));
+	const series = runSeries(4, panel);
+	await vi.advanceTimersByTimeAsync(3000);
+	await series;
+	expect(request).toHaveBeenCalledTimes(4);
+	expect(panel.progress).toHaveBeenLastCalledWith(4, 4);
+	expect(panel.status).not.toHaveBeenCalled();
+});
+
+it.each([
+	true,
+	null,
+	0,
+	"false",
+])("останавливается при need_refresh = %j", async (refresh) => {
+	const data = await success().json();
+	data.result.spinResponse.need_refresh = refresh;
+	request.mockResolvedValueOnce(Response.json(data));
+	const series = runSeries(2, panel);
+	await vi.advanceTimersByTimeAsync(1000);
+	await series;
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(panel.status).toHaveBeenCalledWith(
+		refresh === true
+			? "Обновите страницу."
+			: "Не удалось проверить, нужно ли обновить страницу.",
+		expect.stringContaining("need_refresh:"),
+	);
+});
+
+it("без need_refresh учитывает запрет следующего вращения", async () => {
+	const data = await success().json();
+	delete data.result.spinResponse.need_refresh;
+	data.result.spinResponse.enable_to_spin = false;
+	request.mockResolvedValueOnce(Response.json(data));
+	const series = runSeries(2, panel);
+	await vi.advanceTimersByTimeAsync(1000);
+	await series;
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(panel.status).toHaveBeenCalledWith(
+		"Сервер запретил следующее вращение.",
+		expect.stringContaining("need_refresh: нет поля"),
+	);
+});

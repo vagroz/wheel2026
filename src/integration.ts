@@ -86,7 +86,7 @@ export async function spin() {
 			details,
 		);
 	const reasons: string[] = [];
-	if (refresh !== false)
+	if (refresh !== undefined && refresh !== false)
 		reasons.push(
 			refresh === true
 				? "Обновите страницу."

@@ -57,9 +57,10 @@ function openPanel() {
 	header.append(close);
 	const balanceBox = element("div", "Баланс монет");
 	balanceBox.className = "balance";
+	let currentBalance = readPageBalance();
 	const balance = element(
 		"strong",
-		readPageBalance()?.toLocaleString("ru-RU") ?? "—",
+		currentBalance?.toLocaleString("ru-RU") ?? "—",
 	);
 	balanceBox.append(balance);
 	const label = element("label", "Число вращений");
@@ -67,6 +68,8 @@ function openPanel() {
 	count.type = "number";
 	count.min = count.value = "1";
 	label.append(count);
+	const limitMessage = element("p");
+	limitMessage.setAttribute("aria-live", "polite");
 	const terms = element("p", "Запуск означает согласие с ");
 	const rules = element("a", "условиями акции");
 	rules.href = rulesUrl;
@@ -111,6 +114,7 @@ function openPanel() {
 		header,
 		balanceBox,
 		label,
+		limitMessage,
 		terms,
 		footer,
 		status,
@@ -125,7 +129,24 @@ function openPanel() {
 		const n = count.valueAsNumber;
 		const valid =
 			Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(n * price);
-		start.disabled = count.disabled || !valid;
+		const max =
+			currentBalance === null
+				? null
+				: Math.max(0, Math.floor(currentBalance / price));
+		count.max = max === null ? "" : String(max);
+		const allowed = valid && max !== null && n <= max;
+		limitMessage.textContent =
+			currentBalance === null
+				? "Не удалось определить баланс. Обновите страницу."
+				: max === 0
+					? "Недостаточно монет для вращения."
+					: !valid
+						? "Укажите целое число от 1."
+						: max !== null && n > max
+							? `Доступно вращений: ${max}.`
+							: "";
+		limitMessage.hidden = !limitMessage.textContent;
+		start.disabled = count.disabled || !allowed;
 	}
 	count.oninput = update;
 	update();
@@ -166,7 +187,9 @@ function openPanel() {
 					notice.replaceChildren(box);
 				},
 				append: (reward, coins) => {
+					currentBalance = coins;
 					balance.textContent = coins?.toLocaleString("ru-RU") ?? "—";
+					update();
 					addPrize(reward);
 				},
 			});

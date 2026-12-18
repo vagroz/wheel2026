@@ -1,4 +1,4 @@
-import { onWheel, price, rulesUrl } from "./integration";
+import { onWheel, price, readPageBalance, rulesUrl } from "./integration";
 import { runSeries } from "./series";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
@@ -57,7 +57,10 @@ function openPanel() {
 	header.append(close);
 	const balanceBox = element("div", "Баланс монет");
 	balanceBox.className = "balance";
-	const balance = element("strong", "—");
+	const balance = element(
+		"strong",
+		readPageBalance()?.toLocaleString("ru-RU") ?? "—",
+	);
 	balanceBox.append(balance);
 	const label = element("label", "Число вращений");
 	const count = element("input");
@@ -143,7 +146,6 @@ function openPanel() {
 		results.hidden = true;
 		rows.replaceChildren();
 		notice.replaceChildren();
-		balance.textContent = "—";
 		try {
 			await runSeries(count.valueAsNumber, {
 				connected: () => host.isConnected,

@@ -6,6 +6,18 @@ const endpoint =
 export const wheelId = "default_wheel";
 export const price = 10;
 
+export function readPageBalance(): number | null {
+	const matches = document.querySelectorAll(
+		'[data-zone-name="wheelCoinsPocket"] > span.ds-text_weight_bold',
+	);
+	if (matches.length !== 1) return null;
+	const text = matches[0].textContent?.trim();
+	if (!text || !/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)$/.test(text))
+		return null;
+	const coins = Number(text.replace(/\s/g, ""));
+	return Number.isSafeInteger(coins) ? coins : null;
+}
+
 export function onWheel() {
 	const url = location.origin + location.pathname;
 	return url === wheelUrl || url === `${wheelUrl}/`;

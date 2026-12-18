@@ -22,8 +22,9 @@ function openPanel() {
 	const style = element(
 		"style",
 		`
-    section{font:14px/1.45 system-ui;color:#222038;background:white;width:min(310px,100vw - 68px);
+    section{display:flex;flex-direction:column;font:14px/1.45 system-ui;color:#222038;background:white;width:min(310px,100vw - 68px);
       max-height:calc(100vh - 68px);overflow:auto;border-radius:18px;padding:18px;box-shadow:0 6px 40px #190c3950}
+    section>*{flex:none}
     header,label,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
     header{font-size:18px;font-weight:700;margin-bottom:16px}
     input,button{font:inherit;border-radius:10px;padding:9px;border:0}
@@ -32,14 +33,14 @@ function openPanel() {
     button:disabled{opacity:.48;cursor:default}
     footer button:first-child{background:#5629ba;color:white;flex:1}
     header button{padding:2px 9px}
-    p{margin:10px 0;color:#57516c;font-size:13px}
+    p{margin:8px 0;color:#57516c;font-size:12px;line-height:1.35}
     .balance{text-align:center;background:#f2edff;color:#49209e;padding:10px;border-radius:14px;margin-bottom:14px;font-size:13px}
     strong{display:block;font:700 30px/1.2 system-ui;font-variant-numeric:tabular-nums}
     output:not(:empty){display:block;text-align:center;margin-top:12px;font-weight:700;font-size:18px}
     .notice:not(:empty){padding:10px;background:#fff3dc;color:#663e08;border-radius:10px;margin-top:10px}
     summary{cursor:pointer;margin-top:6px;font-weight:600}
     pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
-    .results{max-height:30vh;overflow:auto;margin-top:10px}
+    .results{flex:0 1 auto;min-height:90px;overflow:auto;margin-top:10px}
     table{width:100%;border-spacing:0;font:inherit;color:inherit}
     th,td{text-align:left;padding:5px 0;vertical-align:top;overflow-wrap:anywhere}
     th{font-size:12px;color:#625b78;background:white;position:sticky;top:0}
@@ -63,11 +64,7 @@ function openPanel() {
 	count.type = "number";
 	count.min = count.value = "1";
 	label.append(count);
-	const cost = element("p");
-	const terms = element(
-		"p",
-		"Обычное колесо · интервал от 1 с. Запуск означает согласие с ",
-	);
+	const terms = element("p", "Запуск означает согласие с ");
 	const rules = element("a", "условиями акции");
 	rules.href = rulesUrl;
 	rules.target = "_blank";
@@ -112,7 +109,6 @@ function openPanel() {
 		header,
 		balanceBox,
 		label,
-		cost,
 		terms,
 		footer,
 		status,
@@ -127,9 +123,6 @@ function openPanel() {
 		const n = count.valueAsNumber;
 		const valid =
 			Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(n * price);
-		cost.textContent = valid
-			? `Ожидаемый расход при цене ${price} монет за вращение — ${price * n}. Проверьте цену перед запуском.`
-			: "Укажите целое число от 1.";
 		start.disabled = count.disabled || !valid;
 	}
 	count.oninput = update;

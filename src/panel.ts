@@ -1,3 +1,8 @@
+import { watchSupport } from "./support";
+
+declare const __SUPPORT_URL__: string;
+declare const __SUPPORT_QR__: string;
+
 import { onWheel, price, readPageBalance, rulesUrl } from "./integration";
 import { runSeries } from "./series";
 
@@ -50,7 +55,7 @@ function openPanel() {
     th:last-child,td:last-child{width:44px;text-align:right;font-weight:700}
     .bar{margin-top:5px;height:5px;background:#eeeaf6;border-radius:4px}
     .bar div{height:100%;background:#7951db;border-radius:inherit}
-    a{color:#572cb0}
+    aside:not(:empty){display:flex;align-items:center;gap:8px;margin-top:12px;border-top:1px solid #eee;padding-top:10px;overflow-wrap:anywhere} aside img{image-rendering:pixelated} a{color:#572cb0}
   `,
 	);
 	const section = element("section");
@@ -113,6 +118,29 @@ function openPanel() {
 		}
 		results.hidden = false;
 	}
+	const support = element("aside");
+	let dispose: (() => void) | undefined;
+	function resetSupport() {
+		dispose?.();
+		support.replaceChildren();
+	}
+	function showSupport() {
+		dispose = watchSupport((item, failed) => {
+			support.replaceChildren();
+			if (!item && !failed) return;
+			const img = element("img");
+			img.src = item?.qr ?? __SUPPORT_QR__;
+			img.alt = "QR-код";
+			img.width = 112;
+			const box = element("div", "Спасибо автору ♥");
+			const link = element("a", item ? "Участвовать" : "Открыть на сайте");
+			link.href = item?.url ?? __SUPPORT_URL__;
+			link.target = "_blank";
+			link.rel = "noopener noreferrer";
+			box.append(element("p", item?.description ?? ""), link);
+			support.append(img, box);
+		});
+	}
 	section.append(
 		header,
 		balanceBox,
@@ -123,6 +151,7 @@ function openPanel() {
 		status,
 		notice,
 		results,
+		support,
 	);
 	root.append(style, section);
 	document.body.append(host);
@@ -153,7 +182,10 @@ function openPanel() {
 	}
 	count.oninput = update;
 	update();
-	close.onclick = () => host.remove();
+	close.onclick = () => {
+		resetSupport();
+		host.remove();
+	};
 	stop.onclick = () => {
 		stopping = true;
 		stop.disabled = true;
@@ -162,6 +194,8 @@ function openPanel() {
 	start.onclick = async (event) => {
 		update();
 		if (!event.isTrusted || start.disabled) return;
+		resetSupport();
+		let complete = false;
 		stopping = false;
 		count.disabled = start.disabled = close.disabled = true;
 		stop.disabled = false;
@@ -174,6 +208,7 @@ function openPanel() {
 				connected: () => host.isConnected,
 				stopped: () => stopping,
 				progress: (done, total) => {
+					complete = done === total;
 					status.textContent = `${done} из ${total}`;
 				},
 				status: (message, details) => {
@@ -196,6 +231,7 @@ function openPanel() {
 					addPrize(reward);
 				},
 			});
+			if (complete && host.isConnected && onWheel()) showSupport();
 		} finally {
 			stop.textContent = "Стоп";
 			count.disabled = close.disabled = false;

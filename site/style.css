@@ -172,3 +172,15 @@ dialog p { margin-top: 16px }
 @media (prefers-reduced-motion: reduce) {
 	#bookmark { transition: none }
 }
+
+#support { text-align:center; padding:36px 0 64px; border-top:1px solid #ffffff38 }
+#support h2 { font-size:26px; letter-spacing:-.04em }
+#thanks, #offer a { position:relative;display:inline-block;background:white;color:#6221bf;border-radius:16px;padding:13px 22px;font-weight:700;text-decoration:none;margin-top:18px;box-shadow:0 4px #d9c1ff,0 12px 26px #33086955 }
+#thanks { font-size:19px;min-width:170px }
+#thanks:hover,#offer a:hover { background:#fff0fc }
+#offer { display:flex;align-items:center;justify-content:center;gap:26px;text-align:left;margin:24px auto 0;overflow-wrap:anywhere }
+#offer div { max-width:360px }
+#offer img { border-radius:14px;image-rendering:pixelated }
+#offer small { display:block;margin-top:16px;color:#f3eaff }
+#support [hidden] { display:none }
+@media(max-width:640px){ #offer {flex-direction:column;text-align:center;gap:16px} }

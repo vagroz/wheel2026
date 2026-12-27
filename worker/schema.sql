@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS support (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ description TEXT NOT NULL,
+ url TEXT NOT NULL,
+ expiresAt INTEGER NOT NULL,
+ qr TEXT NOT NULL
+);

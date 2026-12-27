@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление розыгрышем</title>
+<style>
+body{background:#f4efff;color:#29154e;font:16px/1.5 system-ui;margin:0}
+main{max-width:480px;margin:4vh auto;background:white;border-radius:24px;padding:24px;box-shadow:0 12px 48px #36187015}
+h1{font-size:26px;margin:0}label{display:block;font-weight:600;margin-top:18px}
+input,textarea,button{box-sizing:border-box;font:inherit;border:1px solid #d5caea;border-radius:12px;padding:10px;width:100%;margin-top:6px;color:inherit;background:white}
+button{cursor:pointer;background:#f4efff;border:0;font-weight:600}
+div{display:flex;gap:8px}button[type=submit]{background:#6325cb;color:white;margin-top:18px}
+#remove{background:white;color:#a91f4b}output,aside{display:block;text-align:center;overflow-wrap:anywhere;margin-top:10px}
+img{display:block;margin:auto;max-width:100%}fieldset{padding:0;border:0;margin:0;min-width:0}
+</style>
+<main><h1>Спасибо автору</h1><p id="state"></p>
+<form><fieldset disabled>
+<label>Описание<textarea id="description" rows="3" maxlength="240" required>Поддержи автора участием в розыгрыше ❤️</textarea></label>
+<label>Ссылка на розыгрыш<input type="url" id="url" required placeholder="https://…" maxlength="1024"></label>
+<label>Показывать до <small id="zone"></small><input type="datetime-local" id="end" required step="1"></label>
+<div><button type="button" data-hours="1">+1 ч</button><button type="button" data-hours="12">+12 ч</button><button type="button" data-hours="24">+24 ч</button></div>
+<small>Срок отсчитывается от текущего момента.</small>
+<button type="submit">Опубликовать</button>
+<button type="button" id="preview">Предпросмотр</button>
+<button type="button" id="remove">Снять с публикации</button>
+</fieldset></form>
+<output></output><aside></aside></main>
+<script>
+const $=s=>document.querySelector(s), form=$('form'), fields=$('fieldset'), msg=$('output'), card=$('aside');
+$('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;
+function date(ms){
+ const d=new Date(ms);
+ $('#end').value=new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,19);
+}
+date(Date.now()+86400000);
+form.oninput=()=>card.replaceChildren();
+for(const b of document.querySelectorAll('[data-hours]')) b.onclick=()=>{date(Date.now()+Number(b.dataset.hours)*3600000);card.replaceChildren()};
+async function run(action){
+ if(['save','preview'].includes(action)&&!form.reportValidity())return;
+ const data={description:$('#description').value,url:$('#url').value,expiresAt:new Date($('#end').value).getTime()};
+ fields.disabled=true;msg.textContent='';card.replaceChildren();
+ try{
+ const r=await fetch('/admin/'+action,action==='current'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(r.status===400){msg.textContent='Проверь описание, HTTPS-ссылку и дату окончания.';return}
+ if(!r.ok)throw Error();
+ const item=await r.json();
+ if(action==='preview'){
+ const img=new Image(),link=document.createElement('a');
+ img.src=item.qr;img.alt='QR-код';link.href=item.url;link.textContent='Участвовать в розыгрыше';link.target='_blank';link.rel='noopener noreferrer';
+ card.append(item.description,img,link);return;
+ }
+ if(item){$('#description').value=item.description;$('#url').value=item.url;date(item.expiresAt)}
+ $('#state').textContent=!item?'Нет публикации':(item.expiresAt>Date.now()?'Активен до ':'Завершён ')+new Date(item.expiresAt).toLocaleString();
+ $('#remove').hidden=!item;
+ if(action!=='current')msg.textContent=item?'Опубликовано':'Снято с публикации';
+ }catch{msg.textContent='Ошибка запроса. Обнови страницу и проверь публикацию.'}
+ finally{fields.disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();run('save')};
+$('#preview').onclick=()=>run('preview');
+$('#remove').onclick=()=>{if(confirm('Убрать розыгрыш?'))run('remove')};
+run('current');
+</script></html>

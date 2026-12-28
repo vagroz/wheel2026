@@ -5,13 +5,13 @@ import manifest from "./package.json" with { type: "json" };
 import { wheelUrl } from "./src/integration.ts";
 
 const { version } = manifest;
-const supportUrl = "https://vagroz.github.io/wheel2026/#support";
+const supportUrl = "https://wheel2026.vagroz.ru/#support";
 const qr = qrcode(0, "M");
 qr.addData(supportUrl);
 qr.make();
 const define = {
 	__SUPPORT_API__: JSON.stringify(
-		process.env.SUPPORT_API || "https://wheel-api.vagroz.ru/v1/support",
+		process.env.SUPPORT_API || "https://wheel2026-api.vagroz.ru/v1/support",
 	),
 	__SUPPORT_URL__: JSON.stringify(supportUrl),
 	__SUPPORT_QR__: JSON.stringify(qr.createDataURL(2)),

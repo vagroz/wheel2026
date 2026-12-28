@@ -3,6 +3,9 @@ import qrcode from "qrcode-generator";
 import admin from "./admin.html";
 
 interface Env {
+	PUBLIC_LIMIT: {
+		limit(params: { key: string }): Promise<{ success: boolean }>;
+	};
 	DB: {
 		prepare(sql: string): {
 			bind(...values: (number | string)[]): { run(): Promise<unknown> };
@@ -83,6 +86,18 @@ export default {
 				"SELECT description,url,expiresAt,qr FROM support WHERE id=1",
 			).first();
 		if (pathname === "/v1/support" && method === "GET") {
+			const { success } = await env.PUBLIC_LIMIT.limit({
+				key: request.headers.get("CF-Connecting-IP") ?? "unknown",
+			});
+			if (!success)
+				return new Response(null, {
+					status: 429,
+					headers: {
+						...headers,
+						"Retry-After": "60",
+						"Access-Control-Allow-Origin": "*",
+					},
+				});
 			const row = await read();
 			const now = Date.now();
 			return Response.json(
@@ -92,7 +107,10 @@ export default {
 				{ headers: { ...headers, "Access-Control-Allow-Origin": "*" } },
 			);
 		}
-		if (!pathname.startsWith("/admin") || !(await authorized(request, env)))
+		if (
+			!(pathname === "/admin" || pathname.startsWith("/admin/")) ||
+			!(await authorized(request, env))
+		)
 			return new Response(null, { status: 403, headers });
 		if (pathname === "/admin" && method === "GET")
 			return new Response(admin, {

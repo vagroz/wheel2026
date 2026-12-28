@@ -22,8 +22,9 @@ it.each([
 ])("отклоняет ссылку %s", (url) => {
 	expect(prepare({ ...input, url }, 1000)).toBeUndefined();
 });
-const run = (path: string) =>
+const run = (path: string, success = true) =>
 	worker.fetch(new Request("https://example.org" + path), {
+		PUBLIC_LIMIT: { limit: async () => ({ success }) },
 		ACCESS_ISSUER: "",
 		ACCESS_AUD: "",
 		DB: {
@@ -42,4 +43,25 @@ it("не возвращает истёкшую ссылку", async () => {
 it("закрывает админку без настроек доступа", async () => {
 	expect((await run("/admin")).status).toBe(403);
 	expect((await run("/admin/current")).status).toBe(403);
+});
+it("ограничивает частые запросы только к публичному API", async () => {
+	const response = await run("/v1/support", false);
+	expect(response.status).toBe(429);
+	expect(response.headers.get("retry-after")).toBe("60");
+	expect((await run("/admin", false)).status).toBe(403);
+});
+it("не принимает локальный режим за авторизацию на рабочем домене", async () => {
+	const r = await worker.fetch(
+		new Request("https://example.org/admin", {
+			headers: { "Cf-Access-Jwt-Assertion": "invalid" },
+		}),
+		{
+			LOCAL_ADMIN: "1",
+			ACCESS_ISSUER: "https://team.example.org",
+			ACCESS_AUD: "test",
+			PUBLIC_LIMIT: { limit: vi.fn() },
+			DB: { prepare: vi.fn() },
+		},
+	);
+	expect(r.status).toBe(403);
 });

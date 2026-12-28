@@ -1,9 +1,34 @@
 {
- "name":"wheel-support",
- "main":"worker/index.ts",
- "compatibility_date":"2026-03-01",
- "workers_dev":false,
- "preview_urls":false,
- "d1_databases":[{"binding":"DB","database_name":"wheel-support","database_id":"00000000-0000-0000-0000-000000000000"}],
- "vars":{"ACCESS_ISSUER":"","ACCESS_AUD":""}
+  "name": "wheel-support",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wheel-support",
+      "database_id": "9853ad82-aeaf-4939-94bf-71bd547b76f1"
+    }
+  ],
+  "vars": {
+    "ACCESS_ISSUER": "",
+    "ACCESS_AUD": ""
+  },
+  "routes": [
+    {
+      "pattern": "wheel2026-api.vagroz.ru",
+      "custom_domain": true
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "PUBLIC_LIMIT",
+      "namespace_id": "202601",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
 }

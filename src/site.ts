@@ -25,12 +25,6 @@ watchSupport((item) => {
 	qr.src = item.qr;
 	link.href = item.url;
 	required("p", "offer-description").textContent = item.description;
-	required("small", "offer-end").textContent =
-		"До " +
-		new Date(item.expiresAt).toLocaleString("ru-RU", {
-			dateStyle: "short",
-			timeStyle: "short",
-		});
 });
 button.onclick = () => {
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

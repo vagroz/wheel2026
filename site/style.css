@@ -181,6 +181,5 @@ dialog p { margin-top: 16px }
 #offer { display:flex;align-items:center;justify-content:center;gap:26px;text-align:left;margin:24px auto 0;overflow-wrap:anywhere }
 #offer div { max-width:360px }
 #offer img { border-radius:14px;image-rendering:pixelated }
-#offer small { display:block;margin-top:16px;color:#f3eaff }
 #support [hidden] { display:none }
 @media(max-width:640px){ #offer {flex-direction:column;text-align:center;gap:16px} }

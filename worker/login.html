@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход · Wheel2026</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 60% 30%,#ac5bf2,#5016ae 65%,#38107b);font:16px/1.5 system-ui;color:#30185b}
+main{width:min(360px,85vw);text-align:center;background:white;border-radius:26px;padding:38px 12px;box-shadow:0 12px 60px #25034555}
+strong{color:#6929cc}h1{font-size:23px;letter-spacing:-.04em;margin:8px 0 24px}#button{display:flex;justify-content:center}output{display:block;margin:18px 12px 0;overflow-wrap:anywhere;white-space:pre-line}
+</style>
+<main><strong>Wheel2026</strong><h1>Управление розыгрышем</h1><div id="button"></div><output>Загрузка формы входа…</output></main>
+<script>
+const statusBox=document.querySelector('output');
+function failed(){statusBox.textContent='Не удалось войти. Обнови страницу и попробуй снова.'}
+async function callback({credential}){
+ try{
+ const r=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential})});
+ if(r.ok)return location.replace('/admin');
+ if(r.status===429){statusBox.textContent='Повтори через минуту.';return}
+ if(r.status===403){
+ const data=await r.json();
+ statusBox.textContent=data.subject?'Владелец ещё не назначен. Твой идентификатор для настройки через консоль\n'+data.subject:'Нет доступа к управлению.';
+ return;
+ }
+ failed();
+ }catch{failed()}
+}
+window.ready=function(){
+ statusBox.textContent='';
+ google.accounts.id.initialize({client_id:'{{client}}',nonce:'{{nonce}}',callback});
+ google.accounts.id.renderButton(document.querySelector('#button'),{theme:'outline',size:'large',shape:'pill'});
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="ready()" onerror="failed()"></script></html>

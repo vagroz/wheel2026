@@ -1,6 +1,7 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import qrcode from "qrcode-generator";
 import admin from "./admin.html";
+import { identity } from "./identity";
+import login from "./login.html";
 
 interface Env {
 	PUBLIC_LIMIT: {
@@ -8,37 +9,74 @@ interface Env {
 	};
 	DB: {
 		prepare(sql: string): {
-			bind(...values: (number | string)[]): { run(): Promise<unknown> };
+			bind(...values: (number | string)[]): {
+				run(): Promise<unknown>;
+				first(): Promise<unknown>;
+			};
 			first(): Promise<Record<string, unknown> | null>;
 			run(): Promise<unknown>;
 		};
 	};
-	ACCESS_ISSUER: string;
-	ACCESS_AUD: string;
+	CLIENT_ID?: string;
+	OWNER_ID?: string;
+	LOGIN_LIMIT: Env["PUBLIC_LIMIT"];
 	LOCAL_ADMIN?: string;
 }
-
-let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
-async function authorized(request: Request, env: Env) {
-	const issuer = env.ACCESS_ISSUER;
-	const token = request.headers.get("Cf-Access-Jwt-Assertion");
-	if (env.LOCAL_ADMIN === "1" && new URL(request.url).hostname === "127.0.0.1")
-		return true;
-	if (!issuer || !env.ACCESS_AUD || !token) return false;
-	keys ??= createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuer));
-	try {
-		await jwtVerify(token, keys, {
-			issuer,
-			audience: env.ACCESS_AUD,
-			algorithms: ["RS256"],
-			requiredClaims: ["exp"],
-		});
-		return true;
-	} catch {
-		return false;
-	}
+const duration = 7 * 86400;
+const cookie = (name: string, value: string, seconds: number) =>
+	`__Host-${name}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${seconds}`;
+function value(request: Request, name: string) {
+	return request.headers
+		.get("Cookie")
+		?.split(/;\s*/)
+		.find((v) => v.startsWith(`__Host-${name}=`))
+		?.split("=")[1];
 }
-
+async function digest(key: string) {
+	const bytes = await crypto.subtle.digest(
+		"SHA-256",
+		new TextEncoder().encode(key),
+	);
+	return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+async function signIn(request: Request, env: Env) {
+	const { success } = await env.LOGIN_LIMIT.limit({
+		key: request.headers.get("CF-Connecting-IP") ?? "unknown",
+	});
+	if (!success)
+		return new Response(null, {
+			status: 429,
+			headers: { ...headers, "Retry-After": "60" },
+		});
+	const nonce = value(request, "challenge");
+	const denied = () => Response.json({}, { status: 403, headers });
+	if (
+		!nonce ||
+		!env.CLIENT_ID ||
+		Number(request.headers.get("Content-Length")) > 16000
+	)
+		return denied();
+	let subject: string;
+	try {
+		const { credential } = (await request.json()) as { credential: string };
+		subject = await identity(credential, env.CLIENT_ID, nonce);
+	} catch {
+		return denied();
+	}
+	if (!env.OWNER_ID)
+		return Response.json({ subject }, { status: 403, headers });
+	if (subject !== env.OWNER_ID) return denied();
+	const key = crypto.randomUUID();
+	const now = Date.now();
+	await env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(now).run();
+	await env.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+		.bind(await digest(key), subject, now + duration * 1000)
+		.run();
+	const response = new Response(null, { status: 204, headers });
+	response.headers.append("Set-Cookie", cookie("session", key, duration));
+	response.headers.append("Set-Cookie", cookie("challenge", "", 0));
+	return response;
+}
 export function prepare(input: unknown, now: number) {
 	if (!input || typeof input !== "object") return;
 	const { description, url, expiresAt } = input as Record<string, unknown>;
@@ -107,23 +145,70 @@ export default {
 				{ headers: { ...headers, "Access-Control-Allow-Origin": "*" } },
 			);
 		}
+		const forbidden = () => new Response(null, { status: 403, headers });
+		if (pathname !== "/admin" && !pathname.startsWith("/admin/"))
+			return forbidden();
 		if (
-			!(pathname === "/admin" || pathname.startsWith("/admin/")) ||
-			!(await authorized(request, env))
+			method === "POST" &&
+			(request.headers.get("Origin") !== origin ||
+				request.headers.get("Content-Type") !== "application/json")
 		)
-			return new Response(null, { status: 403, headers });
+			return forbidden();
+		if (pathname === "/admin/login" && method === "POST")
+			return signIn(request, env);
+		const local =
+			env.LOCAL_ADMIN === "1" && new URL(origin).hostname === "127.0.0.1";
+		const key = value(request, "session");
+		const hash = key ? await digest(key) : null;
+		if (pathname === "/admin/logout" && method === "POST") {
+			if (hash)
+				await env.DB.prepare("DELETE FROM sessions WHERE digest=?")
+					.bind(hash)
+					.run();
+			return new Response(null, {
+				status: 204,
+				headers: { ...headers, "Set-Cookie": cookie("session", "", 0) },
+			});
+		}
+		if (
+			!local &&
+			!(
+				hash &&
+				env.OWNER_ID &&
+				(await env.DB.prepare(
+					"SELECT 1 FROM sessions WHERE digest=? AND owner=? AND expires>?",
+				)
+					.bind(hash, env.OWNER_ID, Date.now())
+					.first())
+			)
+		) {
+			if (
+				pathname !== "/admin" ||
+				method !== "GET" ||
+				!env.CLIENT_ID ||
+				!/^[-a-zA-Z0-9.]+$/.test(env.CLIENT_ID)
+			)
+				return forbidden();
+			const nonce = crypto.randomUUID();
+			return new Response(
+				login.replace("{{client}}", env.CLIENT_ID).replace("{{nonce}}", nonce),
+				{
+					headers: {
+						...headers,
+						"Content-Type": "text/html;charset=utf-8",
+						"Referrer-Policy": "strict-origin",
+						"Set-Cookie": cookie("challenge", nonce, 600),
+					},
+				},
+			);
+		}
 		if (pathname === "/admin" && method === "GET")
 			return new Response(admin, {
 				headers: { ...headers, "Content-Type": "text/html;charset=utf-8" },
 			});
 		if (pathname === "/admin/current" && method === "GET")
 			return Response.json(await read(), { headers });
-		if (
-			method !== "POST" ||
-			request.headers.get("Origin") !== origin ||
-			request.headers.get("Content-Type") !== "application/json"
-		)
-			return new Response(null, { status: 403 });
+		if (method !== "POST") return forbidden();
 		if (pathname === "/admin/remove") {
 			await env.DB.prepare("DELETE FROM support WHERE id=1").run();
 			return Response.json(null, { headers });

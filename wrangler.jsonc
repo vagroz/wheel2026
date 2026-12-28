@@ -11,10 +11,6 @@
       "database_id": "9853ad82-aeaf-4939-94bf-71bd547b76f1"
     }
   ],
-  "vars": {
-    "ACCESS_ISSUER": "",
-    "ACCESS_AUD": ""
-  },
   "routes": [
     {
       "pattern": "api.wheel2026.vagroz.ru",
@@ -27,6 +23,14 @@
       "namespace_id": "202601",
       "simple": {
         "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "LOGIN_LIMIT",
+      "namespace_id": "202602",
+      "simple": {
+        "limit": 5,
         "period": 60
       }
     }

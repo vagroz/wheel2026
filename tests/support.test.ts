@@ -3,6 +3,7 @@ import { validOffer } from "../src/support";
 import worker, { prepare } from "../worker/index";
 
 vi.mock("../worker/admin.html", () => ({ default: "admin" }));
+vi.mock("../worker/login.html", () => ({ default: "login" }));
 const input = {
 	description: "Пример",
 	url: "https://example.org/a",
@@ -25,8 +26,7 @@ it.each([
 const run = (path: string, success = true) =>
 	worker.fetch(new Request("https://example.org" + path), {
 		PUBLIC_LIMIT: { limit: async () => ({ success }) },
-		ACCESS_ISSUER: "",
-		ACCESS_AUD: "",
+		LOGIN_LIMIT: { limit: vi.fn() },
 		DB: {
 			prepare: () => ({
 				first: async () => input,
@@ -57,8 +57,7 @@ it("не принимает локальный режим за авториза�
 		}),
 		{
 			LOCAL_ADMIN: "1",
-			ACCESS_ISSUER: "https://team.example.org",
-			ACCESS_AUD: "test",
+			LOGIN_LIMIT: { limit: vi.fn() },
 			PUBLIC_LIMIT: { limit: vi.fn() },
 			DB: { prepare: vi.fn() },
 		},

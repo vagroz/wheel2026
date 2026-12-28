@@ -22,7 +22,7 @@ img{display:block;margin:auto;max-width:100%}fieldset{padding:0;border:0;margin:
 <button type="button" id="preview">Предпросмотр</button>
 <button type="button" id="remove">Снять с публикации</button>
 </fieldset></form>
-<output></output><aside></aside></main>
+<output></output><aside></aside><button type="button" id="logout">Выйти</button></main>
 <script>
 const $=s=>document.querySelector(s), form=$('form'), fields=$('fieldset'), msg=$('output'), card=$('aside');
 $('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -57,5 +57,12 @@ async function run(action){
 form.onsubmit=e=>{e.preventDefault();run('save')};
 $('#preview').onclick=()=>run('preview');
 $('#remove').onclick=()=>{if(confirm('Убрать розыгрыш?'))run('remove')};
+$('#logout').onclick=async()=>{
+ try{
+ const r=await fetch('/admin/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+ if(!r.ok)throw Error();
+ location.replace('/admin');
+ }catch{msg.textContent='Не удалось выйти. Повтори попытку.'}
+};
 run('current');
 </script></html>

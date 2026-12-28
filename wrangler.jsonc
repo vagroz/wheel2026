@@ -17,7 +17,7 @@
   },
   "routes": [
     {
-      "pattern": "wheel2026-api.vagroz.ru",
+      "pattern": "api.wheel2026.vagroz.ru",
       "custom_domain": true
     }
   ],

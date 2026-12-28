@@ -11,7 +11,7 @@ qr.addData(supportUrl);
 qr.make();
 const define = {
 	__SUPPORT_API__: JSON.stringify(
-		process.env.SUPPORT_API || "https://wheel2026-api.vagroz.ru/v1/support",
+		process.env.SUPPORT_API || "https://api.wheel2026.vagroz.ru/v1/support",
 	),
 	__SUPPORT_URL__: JSON.stringify(supportUrl),
 	__SUPPORT_QR__: JSON.stringify(qr.createDataURL(2)),

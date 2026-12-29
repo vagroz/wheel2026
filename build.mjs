@@ -35,7 +35,7 @@ const html = template
 
 await rm("dist/site", { recursive: true, force: true });
 await mkdir("dist/site", { recursive: true });
-for (const file of ["style.css", "wheel.svg", "mark.svg"]) {
+for (const file of ["style.css", "wheel.svg", "mark.svg", "plugin.png"]) {
 	await copyFile(`site/${file}`, `dist/site/${file}`);
 }
 await writeFile("dist/site/index.html", html);

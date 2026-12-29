@@ -26,7 +26,15 @@ export function watchSupport(
 ) {
 	let generation = 0;
 	let timer = 0;
+	let deadline = 0;
 	let refresh = 0;
+	let next = 0;
+	function schedule() {
+		if (document.hidden) return;
+		const delay = next - Date.now();
+		if (delay > 0) refresh = window.setTimeout(load, delay);
+		else load();
+	}
 	function clear() {
 		generation++;
 		window.clearTimeout(timer);
@@ -37,40 +45,56 @@ export function watchSupport(
 		window.clearTimeout(refresh);
 		const current = generation;
 		const start = Date.now();
+		next = 0;
 		try {
 			const response = await fetch(__SUPPORT_API__, {
 				credentials: "omit",
 				referrerPolicy: "no-referrer",
 				cache: "no-store",
-				signal: AbortSignal.timeout(3500),
+				signal: AbortSignal.timeout(15000),
 			});
 			if (!response.ok) throw Error();
 			const item = await response.json();
 			if (current !== generation) return;
+			if (
+				item?.active !== false &&
+				!(item?.active === true && validOffer(item))
+			)
+				throw Error();
 			window.clearTimeout(timer);
+			deadline = 0;
 			const left = item?.expiresAt - item?.now - (Date.now() - start);
-			if (item?.active === true && validOffer(item) && left > 0) {
+			next = Date.now() + 300000;
+			if (item.active && left > 0) {
+				deadline = start + (item.expiresAt - item.now);
 				render(item, false);
 				timer = window.setTimeout(
 					() => {
+						deadline = 0;
+						next = 0;
 						render(null, false);
-						load();
+						if (!document.hidden) load();
 					},
 					Math.min(left, 2147483647),
 				);
 			} else render(null, false);
 		} catch {
-			if (current === generation) {
-				window.clearTimeout(timer);
-				render(null, true);
-			}
+			if (current !== generation) return;
+			next = Date.now() + 30000;
+			if (!deadline) render(null, true);
 		}
-		if (current === generation) refresh = window.setTimeout(load, 60000);
+		if (current === generation) schedule();
 	}
 	function visibility() {
-		clear();
-		render(null, false);
-		if (!document.hidden) load();
+		generation++;
+		window.clearTimeout(refresh);
+		if (deadline && Date.now() >= deadline) {
+			window.clearTimeout(timer);
+			deadline = 0;
+			next = 0;
+			render(null, false);
+		}
+		schedule();
 	}
 	document.addEventListener("visibilitychange", visibility);
 	load();

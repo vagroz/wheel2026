@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { validOffer } from "../src/support";
+import { validOffer, watchSupport } from "../src/support";
 import worker, { prepare } from "../worker/index";
 
 vi.mock("../worker/admin.html", () => ({ default: "admin" }));
@@ -63,4 +63,45 @@ it("не принимает локальный режим за авториза�
 		},
 	);
 	expect(r.status).toBe(403);
+});
+
+it("сохраняет QR при сбое после возврата и скрывает по исходному сроку", async () => {
+	vi.useFakeTimers();
+	const doc = new EventTarget();
+	vi.stubGlobal("document", doc);
+	vi.stubGlobal("window", globalThis);
+	vi.stubGlobal("__SUPPORT_API__", "https://example.org/v1/support");
+	const item = {
+		...prepare({ ...input, expiresAt: 341000 }, 1000),
+		active: true,
+		now: 1000,
+	};
+	vi.stubGlobal(
+		"fetch",
+		vi
+			.fn()
+			.mockResolvedValueOnce(Response.json(item))
+			.mockRejectedValue(Error()),
+	);
+	const render = vi.fn();
+	const stop = watchSupport(render);
+	try {
+		await vi.advanceTimersByTimeAsync(500);
+		doc.dispatchEvent(new Event("visibilitychange"));
+		await vi.advanceTimersByTimeAsync(299499);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(29999);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(10000);
+		expect(fetch).toHaveBeenCalledTimes(3);
+		expect(render).toHaveBeenCalledExactlyOnceWith(item, false);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(render).toHaveBeenCalledWith(null, false);
+	} finally {
+		stop();
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+	}
 });

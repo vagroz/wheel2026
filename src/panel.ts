@@ -48,7 +48,7 @@ function openPanel() {
     .notice:not(:empty){padding:10px;background:#fff3dc;color:#663e08;border-radius:10px;margin-top:10px}
     summary{cursor:pointer;margin-top:6px;font-weight:600}
     pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
-    .results{flex:0 1 auto;min-height:90px;overflow:auto;margin-top:10px}
+    .results{flex:0 1 auto;min-height:90px;overflow:auto;padding-right:16px;margin-top:10px}
     table{width:100%;border-spacing:0;font:inherit;color:inherit}
     th,td{text-align:left;padding:5px 0;vertical-align:top;overflow-wrap:anywhere}
     th{font-size:12px;color:#625b78;background:white;position:sticky;top:0}

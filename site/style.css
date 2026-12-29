@@ -34,7 +34,7 @@ button {
 	padding: 8px 0;
 }
 header button { margin-left: auto; gap: 8px; font-size: 15px; font-weight: 550 }
-header button:hover, ol a:hover { color: #ffe599 }
+header button:hover { color: #ffe599 }
 .hero {
 	display: grid;
 	grid-template-columns: 55% 45%;
@@ -111,7 +111,20 @@ ol li::before {
 h2 { font-size: clamp(17px, 1.45vw, 19px); letter-spacing: -.025em; line-height: 1.4 }
 ol li p { margin-top: 10px; color: #eaddff; line-height: 1.6 }
 kbd { font: inherit; color: white; font-weight: 600 }
-ol a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px }
+ol a, .plugin a {
+	color: #ffea80;
+	font-weight: 750;
+	text-decoration: underline 2px;
+	text-underline-offset: 4px;
+	border-radius: 4px;
+	box-decoration-break: clone;
+}
+ol a:is(:hover, :focus-visible), .plugin a:is(:hover, :focus-visible) {
+	color: #401078;
+	background: #ffea80;
+	box-shadow: 0 0 0 3px #ffea80;
+	text-decoration: none;
+}
 ol svg { vertical-align: middle; margin-left: 4px }
 dialog {
 	max-width: min(440px, 90vw);
@@ -184,7 +197,7 @@ dialog p { margin-top: 16px }
 #support [hidden] { display:none }
 .plugin ul { list-style:none;padding:0;margin:18px auto 0;width:fit-content }
 .plugin li { display:flex;align-items:center;gap:12px;min-height:48px;text-align:left;font-size:15px }
-.plugin a { margin-left:auto;white-space:nowrap;color:white;font-weight:700;text-underline-offset:3px }
+.plugin a { margin-left:auto;white-space:nowrap }
 @media (max-width: 1040px) {
 	#offer { flex-direction:column;text-align:center;gap:16px }
 }

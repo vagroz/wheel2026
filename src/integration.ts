@@ -25,9 +25,19 @@ export function onWheel() {
 
 export class SpinError extends Error {
 	readonly details?: string;
-	constructor(message: string, details?: string) {
+	readonly status?: number;
+	readonly retryAfter: number;
+	constructor(message: string, details?: string, response?: Response) {
 		super(message);
 		this.details = details;
+		this.status = response?.status;
+		const value = response?.headers.get("Retry-After");
+		const delay = !value
+			? 0
+			: /^\d+$/.test(value)
+				? Number(value) * 1000
+				: Date.parse(value) - Date.now();
+		this.retryAfter = Number.isSafeInteger(delay) ? delay : 0;
 	}
 }
 
@@ -65,6 +75,8 @@ export async function spin() {
 	if (!response.ok)
 		throw new SpinError(
 			`HTTP ${response.status}. Результат неизвестен. Проверьте баланс`,
+			undefined,
+			response,
 		);
 	const result = (await response.json())?.result;
 	const answer = result?.spinResponse;

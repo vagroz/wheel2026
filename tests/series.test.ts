@@ -7,7 +7,7 @@ const panel = {
 	status: vi.fn(),
 	progress: vi.fn(),
 	append: vi.fn(),
-	stopped: () => false,
+	signal: new AbortController().signal,
 	connected: () => true,
 };
 function success(coins = 30, price = 10) {
@@ -40,7 +40,7 @@ afterEach(() => {
 it("запрашивает актуальный ключ и выдерживает интервал", async () => {
 	request.mockResolvedValueOnce(success()).mockResolvedValueOnce(success(20));
 	const series = runSeries(2, panel);
-	await vi.advanceTimersByTimeAsync(999);
+	await vi.advanceTimersByTimeAsync(1499);
 	expect(request).toHaveBeenCalledTimes(1);
 	vi.stubGlobal("window", { state: { user: { sk: "next" } } });
 	await vi.advanceTimersByTimeAsync(1);
@@ -60,10 +60,10 @@ it("запрашивает актуальный ключ и выдерживае
 	expect(panel.status).not.toHaveBeenCalled();
 });
 it("учитывает ответ в полёте после остановки", async () => {
-	let stopped = false;
+	const controller = new AbortController();
 	request.mockResolvedValueOnce(success());
-	const series = runSeries(3, { ...panel, stopped: () => stopped });
-	stopped = true;
+	const series = runSeries(3, { ...panel, signal: controller.signal });
+	controller.abort();
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
 	expect(panel.progress).toHaveBeenLastCalledWith(1, 3);
@@ -81,7 +81,7 @@ it.each([
 });
 it.each([
 	new Response(null, { status: 403 }),
-	new Response(null, { status: 500 }),
+	new Response(null, { status: 502 }),
 	new Response("???"),
 	Response.json({}),
 ])("не повторяет неподтверждённое вращение", async (response) => {
@@ -107,7 +107,7 @@ it("прекращает серию при смене страницы", async (
 	request.mockResolvedValueOnce(success());
 	const series = runSeries(2, panel);
 	vi.stubGlobal("location", new URL(`${wheelUrl}-other`));
-	await vi.advanceTimersByTimeAsync(1000);
+	await vi.advanceTimersByTimeAsync(1500);
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
 });
@@ -143,7 +143,7 @@ it("продолжает серию после третьего приза бе�
 		.mockResolvedValueOnce(Response.json(data))
 		.mockResolvedValueOnce(success(20));
 	const series = runSeries(4, panel);
-	await vi.advanceTimersByTimeAsync(3000);
+	await vi.advanceTimersByTimeAsync(4500);
 	await series;
 	expect(request).toHaveBeenCalledTimes(4);
 	expect(panel.progress).toHaveBeenLastCalledWith(4, 4);
@@ -160,7 +160,7 @@ it.each([
 	data.result.spinResponse.need_refresh = refresh;
 	request.mockResolvedValueOnce(Response.json(data));
 	const series = runSeries(2, panel);
-	await vi.advanceTimersByTimeAsync(1000);
+	await vi.advanceTimersByTimeAsync(1500);
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
 	expect(panel.status).toHaveBeenCalledWith(
@@ -177,11 +177,85 @@ it("без need_refresh учитывает запрет следующего в�
 	data.result.spinResponse.enable_to_spin = false;
 	request.mockResolvedValueOnce(Response.json(data));
 	const series = runSeries(2, panel);
-	await vi.advanceTimersByTimeAsync(1000);
+	await vi.advanceTimersByTimeAsync(1500);
 	await series;
 	expect(request).toHaveBeenCalledTimes(1);
 	expect(panel.status).toHaveBeenCalledWith(
 		"Сервер запретил следующее вращение.",
 		expect.stringContaining("need_refresh: нет поля"),
 	);
+});
+
+it("после 429 ждёт 5, 10 и 15 секунд и останавливается на четвёртом ответе", async () => {
+	request.mockResolvedValue(new Response("<html>", { status: 429 }));
+	const series = runSeries(1, panel);
+	for (const [index, seconds] of [5, 10, 15].entries()) {
+		await vi.advanceTimersByTimeAsync(0);
+		expect(panel.status).toHaveBeenLastCalledWith(
+			`Слишком много запросов. Продолжим через ${seconds} с`,
+		);
+		await vi.advanceTimersByTimeAsync(seconds * 1000 - 1);
+		expect(panel.status).toHaveBeenLastCalledWith(
+			"Слишком много запросов. Продолжим через 1 с",
+		);
+		expect(request).toHaveBeenCalledTimes(index + 1);
+		await vi.advanceTimersByTimeAsync(1);
+	}
+	await series;
+	expect(request).toHaveBeenCalledTimes(4);
+	expect(panel.status).toHaveBeenLastCalledWith(
+		expect.stringContaining("HTTP 429"),
+		undefined,
+	);
+	expect(panel.append).not.toHaveBeenCalled();
+});
+
+it("сбрасывает паузы и лимит повтора 500 после подтверждённого вращения", async () => {
+	for (let i = 0; i < 2; i++)
+		request
+			.mockResolvedValueOnce(new Response(null, { status: 429 }))
+			.mockResolvedValueOnce(new Response(null, { status: 500 }))
+			.mockResolvedValueOnce(success());
+	const series = runSeries(2, panel);
+	await vi.advanceTimersByTimeAsync(21500);
+	await series;
+	expect(request).toHaveBeenCalledTimes(6);
+	expect(panel.append).toHaveBeenCalledTimes(2);
+	expect(panel.status).toHaveBeenLastCalledWith("");
+	expect(panel.progress.mock.calls).toEqual([
+		[0, 2],
+		[1, 2],
+		[2, 2],
+	]);
+});
+
+it("повторяет 500 только один раз", async () => {
+	request.mockResolvedValue(new Response(null, { status: 500 }));
+	const series = runSeries(1, panel);
+	await vi.advanceTimersByTimeAsync(4999);
+	expect(request).toHaveBeenCalledTimes(1);
+	await vi.advanceTimersByTimeAsync(1);
+	await series;
+	expect(request).toHaveBeenCalledTimes(2);
+	expect(panel.status).toHaveBeenLastCalledWith(
+		expect.stringContaining("HTTP 500"),
+		undefined,
+	);
+});
+
+it("учитывает Retry-After и сразу прерывает паузу по Стоп", async () => {
+	const controller = new AbortController();
+	request.mockResolvedValue(
+		new Response(null, { status: 429, headers: { "Retry-After": "30" } }),
+	);
+	const series = runSeries(1, { ...panel, signal: controller.signal });
+	await vi.advanceTimersByTimeAsync(2000);
+	expect(panel.status).toHaveBeenLastCalledWith(
+		"Слишком много запросов. Продолжим через 28 с",
+	);
+	controller.abort();
+	await series;
+	expect(panel.status).toHaveBeenLastCalledWith("Остановлено.");
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(vi.getTimerCount()).toBe(0);
 });

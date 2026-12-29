@@ -156,7 +156,7 @@ function openPanel() {
 	root.append(style, section);
 	document.body.append(host);
 
-	let stopping = false;
+	let controller: AbortController;
 	function update() {
 		const n = count.valueAsNumber;
 		const valid =
@@ -187,7 +187,7 @@ function openPanel() {
 		host.remove();
 	};
 	stop.onclick = () => {
-		stopping = true;
+		controller.abort();
 		stop.disabled = true;
 		stop.textContent = "Остановка…";
 	};
@@ -196,7 +196,7 @@ function openPanel() {
 		if (!event.isTrusted || start.disabled) return;
 		resetSupport();
 		let complete = false;
-		stopping = false;
+		controller = new AbortController();
 		count.disabled = start.disabled = close.disabled = true;
 		stop.disabled = false;
 		prizes.clear();
@@ -206,12 +206,13 @@ function openPanel() {
 		try {
 			await runSeries(count.valueAsNumber, {
 				connected: () => host.isConnected,
-				stopped: () => stopping,
+				signal: controller.signal,
 				progress: (done, total) => {
 					complete = done === total;
 					status.textContent = `${done} из ${total}`;
 				},
 				status: (message, details) => {
+					if (!message) return notice.replaceChildren();
 					const box = element("div", message);
 					box.className = "notice";
 					if (details) {
